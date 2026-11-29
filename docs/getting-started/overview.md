@@ -41,7 +41,7 @@ Each `kind: Tailscale` entity is one piece of the file and has an owner, like an
 
 **Cards on entity pages.** A Component, API, Resource, Group or User shows how it is on the tailnet: what it reaches, who reaches it, SSH into and out of it, its tags. A Tailscale entity shows the rule it is and the lines it renders to.
 
-**Publishing.** Every hour the rendered file goes to a GitHub repository, as a pull request kept up to date or as a direct push. Applying the file to the tailnet stays with that repository, for example with Tailscale's [GitOps action](https://github.com/tailscale/gitops-acl-action).
+**Publishing.** Every 10 minutes the rendered file goes to a GitHub repository, as a pull request kept up to date or as a direct push. Applying the file to the tailnet stays with that repository, for example with Tailscale's [GitOps action](https://github.com/tailscale/gitops-acl-action).
 
 **A local check.** `backstage-tailscale-diff` renders a policy from local checkouts of your catalog repositories and compares it with a policy file, so you can check a change before you push it.
 

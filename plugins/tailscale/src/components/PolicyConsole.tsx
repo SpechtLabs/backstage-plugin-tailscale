@@ -470,7 +470,7 @@ function PublishCard(props: { publish?: PublishStatus }) {
                 </>
               ) : (
                 <span className="ts-muted">
-                  Not yet. Backstage publishes every hour (task
+                  Not yet. Backstage publishes every 10 minutes (task
                   tailscale-publish).
                 </span>
               )}

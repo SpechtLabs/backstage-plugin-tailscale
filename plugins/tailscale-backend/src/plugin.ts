@@ -1,6 +1,9 @@
 import {
   coreServices,
   createBackendPlugin,
+  readSchedulerServiceTaskScheduleDefinitionFromConfig,
+  type RootConfigService,
+  type SchedulerServiceTaskScheduleDefinition,
 } from '@backstage/backend-plugin-api';
 import {
   parseEntityRef,
@@ -48,9 +51,34 @@ export const CATALOG_FIELDS = [
  *   GET /api/tailscale/policies/:namespace/:name/file   one policy file
  *   GET /api/tailscale/access?entity=<ref>              one entity's view
  *
- * A policy with spec.publish is written to its repository every hour, as a
+ * A policy with spec.publish is written to its repository every 10 minutes
+ * (or on tailscale.schedule), as a
  * pull request or a push, if tailscale.allowedRepos lists the repository.
  */
+/**
+ * When the publishing task runs, unless tailscale.schedule says otherwise. A
+ * run whose file is already in the repository only reads the catalog and
+ * compares, so a short cadence costs little.
+ */
+export const DEFAULT_PUBLISH_SCHEDULE: SchedulerServiceTaskScheduleDefinition =
+  {
+    frequency: { minutes: 10 },
+    timeout: { minutes: 5 },
+    // Let the catalog settle after a restart before reading it.
+    initialDelay: { minutes: 3 },
+  };
+
+/** The publishing task's schedule: tailscale.schedule if set, else the default. */
+export function publishSchedule(
+  config: RootConfigService,
+): SchedulerServiceTaskScheduleDefinition {
+  return config.has('tailscale.schedule')
+    ? readSchedulerServiceTaskScheduleDefinitionFromConfig(
+        config.getConfig('tailscale.schedule'),
+      )
+    : DEFAULT_PUBLISH_SCHEDULE;
+}
+
 export const tailscalePlugin = createBackendPlugin({
   pluginId: 'tailscale',
   register(env) {
@@ -191,10 +219,7 @@ export const tailscalePlugin = createBackendPlugin({
 
         await scheduler.scheduleTask({
           id: 'tailscale-publish',
-          frequency: { minutes: 60 },
-          timeout: { minutes: 5 },
-          // Let the catalog settle after a restart before reading it.
-          initialDelay: { minutes: 3 },
+          ...publishSchedule(config),
           fn: async () => {
             const { compiled } = await current(0);
             for (const [ref, target] of publishing(compiled)) {
