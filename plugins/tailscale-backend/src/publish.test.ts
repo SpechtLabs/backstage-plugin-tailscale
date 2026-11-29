@@ -1,5 +1,5 @@
 import type { LoggerService } from '@backstage/backend-plugin-api';
-import { publishPolicy, type PublishTarget } from './publish';
+import { publishPolicy, recordRun, type PublishTarget } from './publish';
 
 /**
  * A small in-memory GitHub: refs, commits with their files, pull requests.
@@ -125,42 +125,42 @@ function fakeGitHub() {
   return { fetch, refs, files, pulls };
 }
 
+const target: PublishTarget = {
+  repo: 'o/r',
+  path: 'tailscale/policy.hujson',
+  flow: 'pullRequest',
+  pullRequestBranch: 'backstage/tailscale',
+};
+const credentials = {
+  getCredentials: async () => ({
+    token: 't',
+    headers: {},
+    type: 'app' as const,
+  }),
+};
+const logger = {
+  info: jest.fn(),
+  warn: jest.fn(),
+  error: jest.fn(),
+  debug: jest.fn(),
+  child: jest.fn(),
+} as unknown as LoggerService;
+const publish = (text: string, to: PublishTarget = target) =>
+  publishPolicy(
+    credentials,
+    to,
+    { policyText: text, title: 'title', body: `body ${text}` },
+    logger,
+  );
+
+let github: ReturnType<typeof fakeGitHub>;
+beforeEach(() => {
+  github = fakeGitHub();
+  jest.spyOn(global, 'fetch').mockImplementation(github.fetch as any);
+});
+afterEach(() => jest.restoreAllMocks());
+
 describe('publishPolicy', () => {
-  const target: PublishTarget = {
-    repo: 'o/r',
-    path: 'tailscale/policy.hujson',
-    flow: 'pullRequest',
-    pullRequestBranch: 'backstage/tailscale',
-  };
-  const credentials = {
-    getCredentials: async () => ({
-      token: 't',
-      headers: {},
-      type: 'app' as const,
-    }),
-  };
-  const logger = {
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
-    debug: jest.fn(),
-    child: jest.fn(),
-  } as unknown as LoggerService;
-  const publish = (text: string, to: PublishTarget = target) =>
-    publishPolicy(
-      credentials,
-      to,
-      { policyText: text, title: 'title', body: `body ${text}` },
-      logger,
-    );
-
-  let github: ReturnType<typeof fakeGitHub>;
-  beforeEach(() => {
-    github = fakeGitHub();
-    jest.spyOn(global, 'fetch').mockImplementation(github.fetch as any);
-  });
-  afterEach(() => jest.restoreAllMocks());
-
   it('opens one pull request and keeps it open across changes', async () => {
     await expect(publish('v1')).resolves.toEqual({
       outcome: 'opened',
@@ -200,5 +200,57 @@ describe('publishPolicy', () => {
     github.files.set('c0', { [target.path]: 'v1' });
     await expect(publish('v1')).resolves.toEqual({ outcome: 'up-to-date' });
     expect(github.pulls[0].state).toBe('closed');
+  });
+});
+
+describe('recordRun', () => {
+  const ref = 'tailscale:default/tailnet';
+  const now = () => new Date('2026-11-29T12:00:00.000Z');
+
+  it('keeps the pull request a run opened or updated', async () => {
+    await expect(
+      recordRun(ref, () => publish('v1'), logger, now),
+    ).resolves.toEqual({
+      at: '2026-11-29T12:00:00.000Z',
+      outcome: 'opened',
+      url: 'https://github.com/o/r/pull/1',
+    });
+    await expect(
+      recordRun(ref, () => publish('v2'), logger, now),
+    ).resolves.toMatchObject({
+      outcome: 'updated',
+      url: 'https://github.com/o/r/pull/1',
+    });
+  });
+
+  it('keeps the commit of a push, and no link when nothing changed', async () => {
+    const push: PublishTarget = { ...target, flow: 'push' };
+    const pushed = await recordRun(ref, () => publish('v1', push), logger, now);
+    expect(pushed).toEqual({
+      at: '2026-11-29T12:00:00.000Z',
+      outcome: 'pushed',
+      url: `https://github.com/o/r/commit/${github.refs.get('main')}`,
+    });
+    await expect(
+      recordRun(ref, () => publish('v1', push), logger, now),
+    ).resolves.toEqual({
+      at: '2026-11-29T12:00:00.000Z',
+      outcome: 'up-to-date',
+    });
+  });
+
+  it('says why a run failed, and logs it', async () => {
+    const refused = new Error('GitHub GET /repos/o/r: 403 Forbidden');
+    await expect(
+      recordRun(ref, () => Promise.reject(refused), logger, now),
+    ).resolves.toEqual({
+      at: '2026-11-29T12:00:00.000Z',
+      outcome: 'failed',
+      error: 'GitHub GET /repos/o/r: 403 Forbidden',
+    });
+    expect(logger.error).toHaveBeenCalledWith(
+      `tailscale: publishing ${ref} failed`,
+      refused,
+    );
   });
 });

@@ -284,7 +284,19 @@ export interface PublishStatus {
   pullRequestBranch: string;
   /** Why it isn't published, if it isn't. */
   problem?: string;
-  last?: { at: string; outcome: string; url?: string; error?: string };
+  /** The last run on this backend instance; kept in memory only. */
+  last?: PublishRun;
+}
+
+/** What one publishing run did for a policy. */
+export interface PublishRun {
+  /** When it ran, as an ISO timestamp. */
+  at: string;
+  outcome: 'up-to-date' | 'opened' | 'updated' | 'pushed' | 'failed';
+  /** The pull request (opened, updated) or the commit (pushed). */
+  url?: string;
+  /** Why it failed, if it did. */
+  error?: string;
 }
 
 /** GET /api/tailscale/overview */

@@ -378,9 +378,133 @@ function Problems(props: { diagnostics: Diagnostic[] }) {
   );
 }
 
+/**
+ * The Publishing card: where the file goes, how (a pull request or a commit
+ * to the branch), what the last run did, and a link to what it left.
+ */
+function PublishCard(props: { publish?: PublishStatus }) {
+  const p = props.publish;
+  return (
+    <div className="ts-card">
+      <div className="ts-card-head">
+        <div>
+          <h3>Publishing</h3>
+          <p>
+            Where the rendered file goes, for the repository to apply it to the
+            tailnet.
+          </p>
+        </div>
+      </div>
+      {!p ? (
+        <div className="ts-card-body ts-muted">
+          Not published: the policy has no spec.publish. Download the file and
+          commit it yourself.
+        </div>
+      ) : (
+        <div className="ts-card-body">
+          {p.problem ? (
+            <div className="ts-row ts-warning" style={{ marginBottom: 14 }}>
+              <WarningIcon fontSize="inherit" />
+              <span>
+                <strong>Not published.</strong> {p.problem}.
+              </span>
+            </div>
+          ) : null}
+          <dl className="ts-kv">
+            <dt>Repository</dt>
+            <dd>
+              <a
+                className="ts-link"
+                href={`https://github.com/${p.repo}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {p.repo}
+              </a>
+            </dd>
+            <dt>File</dt>
+            <dd className="ts-mono">{p.path}</dd>
+            <dt>How</dt>
+            <dd>
+              {p.flow === 'pullRequest' ? (
+                <>
+                  A pull request from{' '}
+                  <span className="ts-mono">{p.pullRequestBranch}</span> into{' '}
+                  <span className="ts-mono">
+                    {p.branch ?? 'the default branch'}
+                  </span>
+                  , kept up to date
+                </>
+              ) : (
+                <>
+                  Commits to{' '}
+                  <span className="ts-mono">
+                    {p.branch ?? 'the default branch'}
+                  </span>
+                </>
+              )}
+            </dd>
+            <dt>Last run</dt>
+            <dd>
+              {p.last ? (
+                <>
+                  <span className="ts-row">
+                    <span
+                      className={`ts-badge ${
+                        p.last.outcome === 'failed'
+                          ? 'ts-badge-error'
+                          : 'ts-badge-accept'
+                      }`}
+                    >
+                      {p.last.outcome}
+                    </span>
+                    <span title={new Date(p.last.at).toLocaleString()}>
+                      {since(p.last.at)}
+                    </span>
+                  </span>
+                  {p.last.error ? (
+                    <div className="ts-small ts-muted" style={{ marginTop: 4 }}>
+                      {p.last.error}
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <span className="ts-muted">
+                  Not yet. Backstage publishes every hour (task
+                  tailscale-publish).
+                </span>
+              )}
+            </dd>
+          </dl>
+          {p.last?.url ? (
+            <div style={{ marginTop: 14 }}>
+              <a
+                className="ts-button ts-button-primary"
+                href={p.last.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {p.flow === 'pullRequest' ? (
+                  <PullRequestIcon fontSize="inherit" />
+                ) : (
+                  <PushIcon fontSize="inherit" />
+                )}
+                {p.flow === 'pullRequest'
+                  ? 'Open the pull request'
+                  : 'Open the commit'}
+              </a>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function OverviewSection(props: {
   policy: PolicyView;
   problems: Diagnostic[];
+  publish?: PublishStatus;
   go: (section: Section, extra?: Record<string, string>) => void;
 }) {
   const { policy, go } = props;
@@ -464,6 +588,8 @@ function OverviewSection(props: {
         </div>
         <Problems diagnostics={props.problems} />
       </div>
+
+      <PublishCard publish={props.publish} />
 
       {policy.catalog.enabled ? (
         <div className="ts-card">
@@ -978,7 +1104,14 @@ export function PolicyConsole(props: {
       );
       break;
     default:
-      body = <OverviewSection policy={policy} problems={problems} go={go} />;
+      body = (
+        <OverviewSection
+          policy={policy}
+          problems={problems}
+          publish={overview.publish[policy.entityRef]}
+          go={go}
+        />
+      );
   }
 
   return (
