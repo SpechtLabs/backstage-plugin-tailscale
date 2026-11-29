@@ -32,6 +32,7 @@ export type {
   PolicyView,
   Principal,
   PrincipalKind,
+  PublishRun,
   PublishSpec,
   PublishStatus,
   Rule,

@@ -1,5 +1,6 @@
 import type { LoggerService } from '@backstage/backend-plugin-api';
 import type { GithubCredentialsProvider } from '@backstage/integration';
+import type { PublishRun } from '@spechtlabs/backstage-plugin-tailscale-common';
 
 export interface PublishTarget {
   /** owner/name of the repository. */
@@ -205,4 +206,30 @@ export async function publishPolicy(
     }),
   });
   return { outcome: 'opened', url: created.html_url };
+}
+
+/**
+ * Runs one publish of the policy `ref` and says how it went, for the
+ * console: the outcome and the pull request or commit it left, or why it
+ * failed. Logs either way; never throws.
+ */
+export async function recordRun(
+  ref: string,
+  run: () => Promise<PublishResult>,
+  logger: LoggerService,
+  now: () => Date = () => new Date(),
+): Promise<PublishRun> {
+  try {
+    const result = await run();
+    const url = 'url' in result ? result.url : undefined;
+    logger.info(`tailscale: ${ref} ${result.outcome}${url ? ` ${url}` : ''}`);
+    return { at: now().toISOString(), outcome: result.outcome, url };
+  } catch (error) {
+    logger.error(`tailscale: publishing ${ref} failed`, error as Error);
+    return {
+      at: now().toISOString(),
+      outcome: 'failed',
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
 }

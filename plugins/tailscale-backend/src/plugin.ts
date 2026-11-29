@@ -19,9 +19,10 @@ import {
   TAILSCALE_KIND,
   type CompiledOverview,
   type Overview,
+  type PublishRun,
   type PublishStatus,
 } from '@spechtlabs/backstage-plugin-tailscale-common';
-import { publishPolicy } from './publish';
+import { publishPolicy, recordRun } from './publish';
 import { pullRequestBody, pullRequestTitle } from './report';
 
 /** What the plugin reads from catalog entities; nothing else is fetched. */
@@ -111,7 +112,7 @@ export const tailscalePlugin = createBackendPlugin({
             r.toLowerCase(),
           ),
         );
-        const lastPublish = new Map<string, PublishStatus['last']>();
+        const lastPublish = new Map<string, PublishRun>();
         const publishing = (compiled: CompiledOverview) =>
           new Map(
             compiled.policies
@@ -204,38 +205,22 @@ export const tailscalePlugin = createBackendPlugin({
                 );
                 continue;
               }
-              try {
-                const result = await publishPolicy(
-                  github,
-                  target,
-                  {
-                    policyText: policy.text,
-                    title: pullRequestTitle(policy),
-                    body: pullRequestBody(policy, baseUrl),
-                  },
-                  logger,
-                );
-                lastPublish.set(ref, {
-                  at: new Date().toISOString(),
-                  outcome: result.outcome,
-                  url: 'url' in result ? result.url : undefined,
-                });
-                logger.info(
-                  `tailscale: ${ref} ${result.outcome}${
-                    'url' in result ? ` ${result.url}` : ''
-                  }`,
-                );
-              } catch (error) {
-                lastPublish.set(ref, {
-                  at: new Date().toISOString(),
-                  outcome: 'failed',
-                  error: String(error),
-                });
-                logger.error(
-                  `tailscale: publishing ${ref} failed`,
-                  error as Error,
-                );
-              }
+              const run = await recordRun(
+                ref,
+                () =>
+                  publishPolicy(
+                    github,
+                    target,
+                    {
+                      policyText: policy.text,
+                      title: pullRequestTitle(policy),
+                      body: pullRequestBody(policy, baseUrl),
+                    },
+                    logger,
+                  ),
+                logger,
+              );
+              lastPublish.set(ref, run);
             }
           },
         });

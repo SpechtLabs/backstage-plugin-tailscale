@@ -300,6 +300,11 @@ const render = (element: JSX.Element, route = '/') =>
     },
   );
 
+const publishingCard = () =>
+  screen
+    .getByRole('heading', { name: 'Publishing' })
+    .closest('.ts-card') as HTMLElement;
+
 describe('PolicyConsole', () => {
   it('opens on the overview: stats, the access map and what needs fixing', async () => {
     await render(<PolicyConsole overview={overview} />);
@@ -337,6 +342,9 @@ describe('PolicyConsole', () => {
       'href',
       'https://github.com/o/r/commit/abc',
     );
+    expect(
+      screen.getByRole('link', { name: 'Open the commit' }),
+    ).toHaveAttribute('href', 'https://github.com/o/r/commit/abc');
     unmount();
     const refused: Overview = {
       ...overview,
@@ -352,6 +360,60 @@ describe('PolicyConsole', () => {
       screen.getByText(
         /Not published: o\/r is not in Backstage's tailscale.allowedRepos/,
       ),
+    ).toBeInTheDocument();
+    const card = publishingCard();
+    expect(within(card).getByText('Not published.')).toBeInTheDocument();
+    expect(
+      within(card).getByText(
+        /o\/r is not in Backstage's tailscale.allowedRepos/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('has a Publishing card with a button to the pull request', async () => {
+    await render(<PolicyConsole overview={overview} />);
+    const card = publishingCard();
+    expect(within(card).getByRole('link', { name: 'o/r' })).toHaveAttribute(
+      'href',
+      'https://github.com/o/r',
+    );
+    expect(within(card).getByText('policy.hujson')).toBeInTheDocument();
+    expect(within(card).getByText('backstage/tailscale')).toBeInTheDocument();
+    expect(within(card).getByText('opened')).toBeInTheDocument();
+    expect(within(card).getByText('just now')).toBeInTheDocument();
+    expect(
+      within(card).getByRole('link', { name: 'Open the pull request' }),
+    ).toHaveAttribute('href', 'https://github.com/o/r/pull/1');
+  });
+
+  it('says why the last run failed, and has nothing to open then', async () => {
+    const failed: Overview = {
+      ...overview,
+      publish: {
+        'tailscale:default/tailnet': {
+          ...overview.publish['tailscale:default/tailnet'],
+          last: {
+            at: new Date().toISOString(),
+            outcome: 'failed',
+            error: 'GitHub GET /repos/o/r: 403 Forbidden',
+          },
+        },
+      },
+    };
+    const { unmount } = await render(<PolicyConsole overview={failed} />);
+    const card = publishingCard();
+    expect(within(card).getByText('failed')).toBeInTheDocument();
+    expect(
+      within(card).getByText('GitHub GET /repos/o/r: 403 Forbidden'),
+    ).toBeInTheDocument();
+    expect(
+      within(card).queryByRole('link', { name: /Open the/ }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    await render(<PolicyConsole overview={{ ...overview, publish: {} }} />);
+    expect(
+      within(publishingCard()).getByText(/the policy has no spec.publish/),
     ).toBeInTheDocument();
   });
 

@@ -13,10 +13,11 @@ The header names the policy and its tailnet, says when it was rendered, and show
 
 ## Overview
 
-The overview counts grants, SSH rules, groups, tags, auto-approved targets and tests, and has three cards:
+The overview counts grants, SSH rules, groups, tags, auto-approved targets and tests, and has these cards:
 
 - **Access map.** Every grant: sources on the left, destinations on the right, grouped by [class](/guides/destinations/). Capability grants are dashed lines. Hover a selector to trace its grants; click it to open _Grants_ filtered by it. A tag reached as a device without a reason is marked.
 - **Health.** Every error and warning of the policy, and every Tailscale entity whose `spec.target` isn't a policy. [Problems](/reference/problems/) explains each message.
+- **Publishing.** Where the file goes: the repository, the path, and whether it's a pull request (from which branch into which) or a commit to the branch. It shows the last run's outcome, when it ran and, if it failed, why. When the last run left a pull request or a commit, _Open the pull request_ or _Open the commit_ links to it. A policy without `spec.publish` says so here. See [Publish to GitHub](/guides/publish/).
 - **From the catalog.** Shown when `catalogGrants` is on: how many grants came from API consumptions and `tailnet-allow`, which consumptions a grant entity already allows (_Already allowed_), and which stay inside a Kubernetes cluster (_Inside a cluster_).
 
 ## The sections

@@ -78,7 +78,7 @@ The backend schedules a task, `tailscale-publish`, that runs every 60 minutes, s
 
 To run it right away, trigger `tailscale-publish` from the Scheduled Tasks view of Backstage's DevTools plugin, if your Backstage has it.
 
-The console's header shows where each policy goes and links to the pull request or commit of the last run. The last run's outcome is kept in memory: a restart clears it, and with several backend replicas only the one that ran the task knows it.
+The console's header shows where each policy goes and links to the pull request or commit of the last run. The _Publishing_ card on its overview shows the last run's outcome, time and error, with a button to open the pull request or commit. The last run's outcome is kept in memory: a restart clears it, and with several backend replicas only the one that ran the task knows it.
 
 ## What `pullRequest` does
 
