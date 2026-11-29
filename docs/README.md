@@ -58,7 +58,7 @@ config:
       - title: A pull request, kept up to date
         icon: mdi:source-pull
         details: >-
-          Every hour the rendered file goes to the GitHub repository it is
+          Every 10 minutes the rendered file goes to the GitHub repository it is
           applied from, as one pull request that always holds a single commit,
           or as a direct push.
       - title: A check before you push

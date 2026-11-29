@@ -17,7 +17,7 @@ flowchart LR
   tailnet["Tailnet<br>(GitOps action or<br>your own apply)"]
   yaml --> catalog --> backend
   backend -- "/api/tailscale" --> console
-  backend -- "every hour" --> gh --> tailnet
+  backend -- "every 10 minutes" --> gh --> tailnet
 ```
 
 ## In the catalog: shapes and relations
@@ -64,6 +64,6 @@ So one broken entity in one team's repository doesn't hold back everyone else's 
 
 ## Publishing
 
-The publishing task runs every hour. For each policy with `spec.publish` whose repository `tailscale.allowedRepos` lists, it compares the rendered file with the one in the repository and, if they differ, updates the pull request or pushes. [Publish to GitHub](/guides/publish/) covers both flows.
+The publishing task runs every 10 minutes (`tailscale.schedule` changes that). For each policy with `spec.publish` whose repository `tailscale.allowedRepos` lists, it compares the rendered file with the one in the repository and, if they differ, updates the pull request or pushes. [Publish to GitHub](/guides/publish/) covers both flows.
 
 The plugin never talks to the Tailscale API. What's live on the tailnet is whatever the policy repository last applied.
