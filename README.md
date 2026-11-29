@@ -7,6 +7,10 @@ everything else from `kind: Tailscale` entities. Backstage puts the policy
 file together, shows it, and keeps a pull request open with it in the
 repository it is applied from.
 
+**Documentation: [backstage-tailscale.specht-labs.de](https://backstage-tailscale.specht-labs.de)**:
+getting started, guides for modelling a tailnet and publishing it, and a
+reference for every field, annotation, endpoint and flag.
+
 > This is a community plugin by SpechtLabs. It is not made, endorsed or
 > supported by Tailscale Inc. "Tailscale" is a trademark of Tailscale Inc.
 
@@ -271,11 +275,19 @@ what `/api/tailscale/overview` serves.
 
 ## Development
 
-Tools are pinned in `mise.toml` (Node, Yarn).
+Tools are pinned in `mise.toml` (Node, Yarn, markdownlint-cli2).
 
 ```sh
 yarn install
 yarn tsc && yarn lint:all && yarn test && yarn build
+```
+
+The documentation website lives in `docs/`, a VuePress project of its own
+(npm, outside the Yarn workspaces):
+
+```sh
+cd docs && npm ci && npm run dev   # http://localhost:8080
+markdownlint-cli2                  # from the repository root
 ```
 
 Every change to a package comes with a changeset (`yarn changeset`).
